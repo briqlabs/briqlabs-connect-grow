@@ -10,6 +10,7 @@ import { useLanguage } from "@/hooks/use-language";
 
 const copy = {
   hinglish: {
+    jobs: "Job AI",
     useCases: "Use cases",
     faq: "FAQ",
     aboutMe: "About me",
@@ -19,6 +20,7 @@ const copy = {
     dismissHint: "Dismiss language hint",
   },
   en: {
+    jobs: "Job AI",
     useCases: "Use cases",
     faq: "FAQ",
     aboutMe: "About me",
@@ -28,6 +30,7 @@ const copy = {
     dismissHint: "Dismiss language hint",
   },
   hi: {
+    jobs: "Job AI",
     useCases: "उपयोग",
     faq: "सवाल-जवाब",
     aboutMe: "मेरे बारे में",
@@ -68,6 +71,7 @@ const Navbar = ({ openForm }: { openForm: LeadFormOpener }) => {
         <div className="hidden md:flex items-center gap-8">
           <a href="#use-cases" className="text-sm text-muted-foreground hover:text-foreground transition-colors">{t.useCases}</a>
           <a href="#faq" className="text-sm text-muted-foreground hover:text-foreground transition-colors">{t.faq}</a>
+          <Link to="/jobs" className="text-sm text-muted-foreground hover:text-foreground transition-colors">{t.jobs}</Link>
           <Link to="/me" className="text-sm text-muted-foreground hover:text-foreground transition-colors">{t.aboutMe}</Link>
           <span className="text-xs px-2 py-0.5 rounded-full bg-accent/15 text-accent">{t.voiceSoon}</span>
         </div>
@@ -118,6 +122,7 @@ const Navbar = ({ openForm }: { openForm: LeadFormOpener }) => {
             <div className="flex flex-col gap-4 p-6">
               <a href="#use-cases" className="text-sm text-muted-foreground hover:text-foreground">{t.useCases}</a>
               <a href="#faq" className="text-sm text-muted-foreground hover:text-foreground">{t.faq}</a>
+              <Link to="/jobs" onClick={() => setMobileOpen(false)} className="text-sm text-muted-foreground hover:text-foreground">{t.jobs}</Link>
               <Link to="/me" onClick={() => setMobileOpen(false)} className="text-sm text-muted-foreground hover:text-foreground">{t.aboutMe}</Link>
               <div className="flex items-center gap-3">
                 <LanguageToggle />

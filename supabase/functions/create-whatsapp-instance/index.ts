@@ -44,6 +44,27 @@ function evolutionHeaders() {
   };
 }
 
+function getEvolutionHost() {
+  try {
+    return new URL(EVOLUTION_URL).host;
+  } catch {
+    return EVOLUTION_URL;
+  }
+}
+
+function buildEvolutionError(path: string, status: number, text: string) {
+  const applicationMissing =
+    status === 404 && /application not found/i.test(text);
+
+  if (applicationMissing) {
+    return new Error(
+      `Evolution API app not found at ${getEvolutionHost()}. Check the Supabase secret EVOLUTION_API_URL and point it to the active Evolution API base URL.`,
+    );
+  }
+
+  return new Error(`Evolution API ${path} -> ${status}: ${text}`);
+}
+
 /** Derive a stable, URL-safe instance name from the user UUID. */
 function instanceName(userId: string) {
   // Evolution instance names must be alphanumeric + underscores only.
@@ -82,7 +103,7 @@ async function evoPost(path: string, body?: unknown) {
   });
   if (!r.ok) {
     const text = await r.text();
-    throw new Error(`Evolution API ${path} → ${r.status}: ${text}`);
+    throw buildEvolutionError(path, r.status, text);
   }
   return r.json();
 }
@@ -95,7 +116,7 @@ async function evoGet(path: string) {
   });
   if (!r.ok) {
     const text = await r.text();
-    throw new Error(`Evolution API ${path} → ${r.status}: ${text}`);
+    throw buildEvolutionError(path, r.status, text);
   }
   return r.json();
 }
@@ -108,7 +129,7 @@ async function evoDelete(path: string) {
   });
   if (!r.ok) {
     const text = await r.text();
-    throw new Error(`Evolution API ${path} → ${r.status}: ${text}`);
+    throw buildEvolutionError(path, r.status, text);
   }
   return r.json();
 }

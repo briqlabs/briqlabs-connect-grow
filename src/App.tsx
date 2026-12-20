@@ -15,6 +15,7 @@ import Terms from "./pages/Terms";
 import Agent from "./pages/Agent";
 import Login from "./pages/Login";
 import DentalClinic from "./pages/DentalClinic";
+import JobAgent from "./pages/JobAgent";
 
 const queryClient = new QueryClient();
 
@@ -34,6 +35,7 @@ const App = () => (
                 <Route path="/privacy" element={<Privacy />} />
                 <Route path="/terms" element={<Terms />} />
                 <Route path="/dental-clinic" element={<DentalClinic />} />
+                <Route path="/jobs" element={<JobAgent />} />
                 <Route path="/agent" element={<ProtectedRoute><Agent /></ProtectedRoute>} />
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
