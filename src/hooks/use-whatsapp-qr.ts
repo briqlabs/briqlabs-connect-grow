@@ -15,6 +15,36 @@ interface UseWhatsAppQRResult {
 const POLL_INTERVAL_MS = 3_000;
 const QR_TTL_MS = 60_000;
 
+async function getFunctionErrorMessage(error: unknown) {
+  const fallback =
+    error instanceof Error && error.message
+      ? error.message
+      : "Failed to call create-whatsapp-instance";
+
+  const context = (error as { context?: unknown })?.context;
+  if (context instanceof Response) {
+    try {
+      const payload = await context.clone().json();
+      if (payload && typeof payload === "object" && "error" in payload) {
+        const message = (payload as { error?: unknown }).error;
+        if (typeof message === "string" && message.trim()) {
+          return message;
+        }
+      }
+    } catch {
+      try {
+        const text = await context.clone().text();
+        if (text.trim()) return text;
+      } catch {
+        // Keep the Supabase client fallback below.
+      }
+    }
+  }
+
+  const contextError = (context as { error?: unknown } | undefined)?.error;
+  return typeof contextError === "string" && contextError.trim() ? contextError : fallback;
+}
+
 async function callEdge(action: string) {
   const { data: { session } } = await supabase.auth.getSession();
   const { data: { user } } = await supabase.auth.getUser();
@@ -30,11 +60,7 @@ async function callEdge(action: string) {
   });
 
   if (error) {
-    const message =
-      (error as { context?: { error?: string } })?.context?.error ||
-      error.message ||
-      "Failed to call create-whatsapp-instance";
-    throw new Error(message);
+    throw new Error(await getFunctionErrorMessage(error));
   }
 
   return (data ?? {}) as Record<string, unknown>;
