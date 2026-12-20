@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import {
   ArrowRight,
   BriefcaseBusiness,
@@ -25,6 +24,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { supabase } from "@/integrations/supabase/client";
 
 const sampleJobs = [
   {
@@ -35,6 +35,7 @@ const sampleJobs = [
     source: "Greenhouse",
     match: 94,
     posted: "Today",
+    url: "https://boards.greenhouse.io/razorpay/jobs",
   },
   {
     id: 2,
@@ -44,6 +45,7 @@ const sampleJobs = [
     source: "Workday",
     match: 91,
     posted: "Today",
+    url: "https://www.workday.com/",
   },
   {
     id: 3,
@@ -53,6 +55,7 @@ const sampleJobs = [
     source: "Naukri",
     match: 88,
     posted: "Yesterday",
+    url: "https://www.naukri.com/",
   },
 ];
 
@@ -61,6 +64,9 @@ const JobAgent = () => {
   const [resumeName, setResumeName] = useState("");
   const [role, setRole] = useState("Product Manager");
   const [location, setLocation] = useState("Bengaluru, India");
+  const [liveJobs, setLiveJobs] = useState<typeof sampleJobs>([]);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState("");
   const [providers, setProviders] = useState({
     Workday: true,
     Greenhouse: true,
@@ -79,6 +85,56 @@ const JobAgent = () => {
     );
     toast.success("Job agent preferences saved");
   };
+
+  const searchLiveJobs = async () => {
+    setSearching(true);
+    setSearchError("");
+
+    try {
+      const enabledSources = Object.entries(providers)
+        .filter(([, enabled]) => enabled)
+        .map(([provider]) => provider);
+
+      const { data, error } = await supabase.functions.invoke("job-search", {
+        body: { role, location, sources: enabledSources, limit: 24 },
+      });
+
+      if (error) throw error;
+
+      const jobs = Array.isArray(data?.jobs) ? data.jobs : [];
+      setLiveJobs(
+        jobs.map((job: {
+          id?: string;
+          role?: string;
+          company?: string;
+          location?: string;
+          source?: string;
+          matchScore?: number;
+          posted?: string;
+          url?: string;
+        }, index: number) => ({
+          id: index + 1,
+          role: job.role || "Open role",
+          company: job.company || "Unknown company",
+          location: job.location || location,
+          source: job.source || "Job board",
+          match: job.matchScore || 75,
+          posted: job.posted || "Recently",
+          url: job.url || "/login",
+        })),
+      );
+
+      if (jobs.length === 0) {
+        setSearchError(data?.message || "No live matches found. Try a broader role or location.");
+      }
+    } catch (error) {
+      setSearchError(error instanceof Error ? error.message : "Could not reach live job sources.");
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const displayedJobs = liveJobs.length > 0 ? liveJobs : sampleJobs;
 
   return (
     <div className="min-h-screen bg-background">
@@ -158,7 +214,7 @@ const JobAgent = () => {
                 </div>
 
                 <div className="space-y-3 p-5">
-                  {sampleJobs.map((job) => (
+                  {displayedJobs.slice(0, 3).map((job) => (
                     <div key={job.id} className="rounded-2xl border border-border/70 bg-background/70 p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
@@ -265,10 +321,21 @@ const JobAgent = () => {
                   Submissions require accurate profile data and explicit consent. CAPTCHA, identity verification, or employer restrictions will stop the agent for manual review.
                 </div>
 
-                <Button className="mt-6 w-full" variant="hero" size="lg" onClick={savePreferences}>
-                  <Search className="mr-2 h-4 w-4" />
-                  Save agent preferences
-                </Button>
+                <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                  <Button variant="outline" size="lg" onClick={searchLiveJobs} disabled={searching}>
+                    <Search className={`mr-2 h-4 w-4 ${searching ? "animate-pulse" : ""}`} />
+                    {searching ? "Searching live jobs…" : "Search live jobs now"}
+                  </Button>
+                  <Button variant="hero" size="lg" onClick={savePreferences}>
+                    <Check className="mr-2 h-4 w-4" />
+                    Save agent preferences
+                  </Button>
+                </div>
+                {searchError && (
+                  <p className="mt-3 rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-xs text-muted-foreground">
+                    {searchError}
+                  </p>
+                )}
               </CardContent>
             </Card>
           </div>
@@ -287,7 +354,7 @@ const JobAgent = () => {
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
-            {sampleJobs.map((job) => (
+            {displayedJobs.slice(0, 6).map((job) => (
               <Card key={job.id} className="border-border/70 transition-transform hover:-translate-y-1 hover:border-primary/30">
                 <CardContent className="p-5">
                   <div className="flex items-start justify-between">
@@ -303,10 +370,10 @@ const JobAgent = () => {
                     <p className="flex items-center gap-2"><Globe2 className="h-3.5 w-3.5" /> {job.source}</p>
                   </div>
                   <Button variant="outline" className="mt-5 w-full" size="sm" asChild>
-                    <Link to="/login">
+                    <a href={job.url || "/login"} target="_blank" rel="noreferrer">
                       Review match
                       <ExternalLink className="ml-2 h-3.5 w-3.5" />
-                    </Link>
+                    </a>
                   </Button>
                 </CardContent>
               </Card>
